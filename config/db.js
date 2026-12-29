@@ -1,10 +1,11 @@
 const mongoose = require("mongoose");
 const colors = require("colors");
 require("dotenv").config();
-const MONGO_URL = mongodb + srv; //anjalisharma243001:Qs6vNEQM7SK0hJxL@cluster0.jl0vged.mongodb.net/blogapp/;
+
 const connectDB = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URL);
+    const mongoUri = process.env.MONGO_URL || "mongodb://127.0.0.1:27017/blogapp";
+    await mongoose.connect(mongoUri);
     console.log(
       `Connected to Mongodb Database ${mongoose.connection.host}`.bgMagenta
         .white

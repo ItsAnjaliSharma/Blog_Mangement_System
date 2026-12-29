@@ -1,18 +1,34 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Box, Typography, TextField, Button } from "@mui/material";
+import {
+  Box,
+  Typography,
+  TextField,
+  Button,
+  Container,
+  Paper,
+  InputAdornment,
+  IconButton,
+  useTheme,
+} from "@mui/material";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import toast from "react-hot-toast";
 import axios from "axios";
+
 const Register = () => {
   const navigate = useNavigate();
-  //state
+  const theme = useTheme();
+
   const [inputs, setInputs] = useState({
     name: "",
     email: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  //handle input change
   const handleChange = (e) => {
     setInputs((prevState) => ({
       ...prevState,
@@ -20,9 +36,9 @@ const Register = () => {
     }));
   };
 
-  //form handle
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       const { data } = await axios.post("/api/v1/user/register", {
         username: inputs.name,
@@ -30,81 +46,126 @@ const Register = () => {
         password: inputs.password,
       });
       if (data.success) {
-        toast.success("User Register Successfully");
+        toast.success("Account created! Please sign in.");
         navigate("/login");
+      } else {
+        toast.error(data.message || "Registration failed");
       }
     } catch (error) {
-      console.log(error);
+      toast.error(
+        error?.response?.data?.message || "Registration failed. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
     }
   };
-  return (
-    <>
-      <form onSubmit={handleSubmit}>
-        <Box
-          maxWidth={450}
-          display="flex"
-          flexDirection={"column"}
-          alignItems="center"
-          justifyContent={"center"}
-          margin="auto"
-          marginTop={5}
-          boxShadow="10px 10px 20px #ccc"
-          padding={3}
-          borderRadius={5}
-        >
-          <Typography
-            variant="h4"
-            sx={{ textTransform: "uppercase" }}
-            padding={3}
-            textAlign="center"
-          >
-            Register
-          </Typography>
-          <TextField
-            placeholder="name"
-            value={inputs.name}
-            onChange={handleChange}
-            name="name"
-            margin="normal"
-            type={"text"}
-            required
-          />
-          <TextField
-            placeholder="email"
-            value={inputs.email}
-            name="email"
-            margin="normal"
-            type={"email"}
-            required
-            onChange={handleChange}
-          />
-          <TextField
-            placeholder="password"
-            value={inputs.password}
-            name="password"
-            margin="normal"
-            type={"password"}
-            required
-            onChange={handleChange}
-          />
 
-          <Button
-            type="submit"
-            sx={{ borderRadius: 3, marginTop: 3 }}
-            variant="contained"
-            color="primary"
+  return (
+    <Container maxWidth="xs" sx={{ py: { xs: 5, md: 8 } }}>
+      <Paper
+        component="form"
+        onSubmit={handleSubmit}
+        elevation={0}
+        sx={{
+          p: { xs: 3, sm: 4 },
+          borderRadius: 4,
+          border: `1px solid ${theme.palette.divider}`,
+          display: "flex",
+          flexDirection: "column",
+          gap: 2.2,
+          boxShadow:
+            theme.palette.mode === "dark"
+              ? "0 20px 40px rgba(0,0,0,0.4)"
+              : "0 20px 40px rgba(15, 23, 42, 0.06)",
+        }}
+      >
+        <Box sx={{ textAlign: "center", mb: 1 }}>
+          <Box
+            sx={{
+              width: 48,
+              height: 48,
+              borderRadius: 3,
+              bgcolor: "primary.main",
+              color: "#fff",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              mb: 1.5,
+            }}
           >
-            Submit
-          </Button>
-          <Button
-            onClick={() => navigate("/login")}
-            sx={{ borderRadius: 3, marginTop: 3 }}
-          >
-            Already Registerd ? Please Login
-          </Button>
+            <PersonAddAlt1Icon />
+          </Box>
+          <Typography variant="h5" fontWeight={800}>
+            Create an account
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Join InkFlow and start publishing today
+          </Typography>
         </Box>
-      </form>
-    </>
+
+        <TextField
+          label="Full Name"
+          value={inputs.name}
+          onChange={handleChange}
+          name="name"
+          type="text"
+          fullWidth
+          required
+        />
+
+        <TextField
+          label="Email Address"
+          value={inputs.email}
+          name="email"
+          type="email"
+          fullWidth
+          required
+          onChange={handleChange}
+        />
+
+        <TextField
+          label="Password"
+          value={inputs.password}
+          name="password"
+          type={showPassword ? "text" : "password"}
+          fullWidth
+          required
+          onChange={handleChange}
+          InputProps={{
+            endAdornment: (
+              <InputAdornment position="end">
+                <IconButton
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  edge="end"
+                >
+                  {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                </IconButton>
+              </InputAdornment>
+            ),
+          }}
+        />
+
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={submitting}
+          sx={{ mt: 1, py: 1.3 }}
+        >
+          {submitting ? "Creating account..." : "Create Account"}
+        </Button>
+
+        <Button
+          onClick={() => navigate("/login")}
+          variant="text"
+          fullWidth
+          sx={{ color: "text.secondary" }}
+        >
+          Already have an account? Sign in
+        </Button>
+      </Paper>
+    </Container>
   );
 };
 

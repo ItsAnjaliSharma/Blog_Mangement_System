@@ -6,6 +6,9 @@ const {
   getBlogByIdController,
   deleteBlogController,
   userBlogControlller,
+  toggleLikeBlogController,
+  addCommentController,
+  deleteCommentController,
 } = require("../controllers/blogControlller");
 
 //router object
@@ -21,7 +24,7 @@ router.post("/create-blog", createBlogController);
 //PUT || update blog
 router.put("/update-blog/:id", updateBlogController);
 
-//GET || SIngle Blog Details
+//GET || Single Blog Details
 router.get("/get-blog/:id", getBlogByIdController);
 
 //DELETE || delete blog
@@ -29,5 +32,14 @@ router.delete("/delete-blog/:id", deleteBlogController);
 
 //GET || user blog
 router.get("/user-blog/:id", userBlogControlller);
+
+//PUT || toggle like
+router.put("/like/:id", toggleLikeBlogController);
+
+//POST || add comment
+router.post("/comment/:id", addCommentController);
+
+//DELETE || delete comment
+router.delete("/comment/:id/:commentId", deleteCommentController);
 
 module.exports = router;

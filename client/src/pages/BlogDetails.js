@@ -2,127 +2,256 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useNavigate, useParams } from "react-router-dom";
-import { Box, Button, InputLabel, TextField, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Container,
+  Grid,
+  MenuItem,
+  Paper,
+  Skeleton,
+  TextField,
+  Typography,
+  Chip,
+  useTheme,
+} from "@mui/material";
+import SaveIcon from "@mui/icons-material/Save";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import {
+  BLOG_CATEGORIES,
+  FALLBACK_BLOG_IMAGE,
+  estimateReadTime,
+} from "../utils/blogUtils";
+
 const BlogDetails = () => {
-  const [blog, setBlog] = useState({});
-  const id = useParams().id;
+  const { id } = useParams();
   const navigate = useNavigate();
-  const [inputs, setInputs] = useState({});
-  // get blog details
+  const theme = useTheme();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [inputs, setInputs] = useState({
+    title: "",
+    description: "",
+    image: "",
+    category: "General",
+  });
+
   const getBlogDetail = async () => {
+    setLoading(true);
     try {
       const { data } = await axios.get(`/api/v1/blog/get-blog/${id}`);
       if (data?.success) {
-        setBlog(data?.blog);
         setInputs({
-          title: data?.blog.title,
-          description: data?.blog.description,
-          image: data?.blog.image,
+          title: data.blog.title || "",
+          description: data.blog.description || "",
+          image: data.blog.image || "",
+          category: data.blog.category || "General",
         });
       }
     } catch (error) {
-      console.log(error);
+      toast.error("Failed to load blog details");
+    } finally {
+      setLoading(false);
     }
   };
 
   useEffect(() => {
     getBlogDetail();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // input change
   const handleChange = (e) => {
     setInputs((prevState) => ({
       ...prevState,
       [e.target.name]: e.target.value,
     }));
   };
-  //form
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       const { data } = await axios.put(`/api/v1/blog/update-blog/${id}`, {
         title: inputs.title,
         description: inputs.description,
         image: inputs.image,
-        user: id,
+        category: inputs.category,
       });
       if (data?.success) {
-        toast.success("Blog Updated");
+        toast.success("Blog updated!");
         navigate("/my-blogs");
       }
     } catch (error) {
-      console.log(error);
+      toast.error(error?.response?.data?.message || "Failed to update blog");
+    } finally {
+      setSaving(false);
     }
   };
-  console.log(blog);
+
+  const wordCount = inputs.description.trim().split(/\s+/).filter(Boolean).length;
+
   return (
-    <v>
-      <form onSubmit={handleSubmit}>
-        <Box
-          width={"50%"}
-          border={3}
-          borderRadius={10}
-          padding={3}
-          margin="auto"
-          boxShadow={"10px 10px 20px #ccc"}
-          display="flex"
-          flexDirection={"column"}
-          marginTop="30px"
-        >
-          <Typography
-            variant="h2"
-            textAlign={"center"}
-            fontWeight="bold"
-            padding={3}
-            color="gray"
-          >
-            Update A Pots
-          </Typography>
-          <InputLabel
-            sx={{ mb: 1, mt: 2, fontSize: "24px", fontWeight: "bold" }}
-          >
-            Title
-          </InputLabel>
-          <TextField
-            name="title"
-            value={inputs.title}
-            onChange={handleChange}
-            margin="normal"
-            variant="outlined"
-            required
-          />
-          <InputLabel
-            sx={{ mb: 1, mt: 2, fontSize: "24px", fontWeight: "bold" }}
-          >
-            Description
-          </InputLabel>
-          <TextField
-            name="description"
-            value={inputs.description}
-            onChange={handleChange}
-            margin="normal"
-            variant="outlined"
-            required
-          />
-          <InputLabel
-            sx={{ mb: 1, mt: 2, fontSize: "24px", fontWeight: "bold" }}
-          >
-            Image URL
-          </InputLabel>
-          <TextField
-            name="image"
-            value={inputs.image}
-            onChange={handleChange}
-            margin="normal"
-            variant="outlined"
-            required
-          />
-          <Button type="submit" color="warning" variant="contained">
-            UPDATE
-          </Button>
-        </Box>
-      </form>
-    </v>
+    <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
+      <Button
+        startIcon={<ArrowBackIcon />}
+        onClick={() => navigate(-1)}
+        sx={{ mb: 2, color: "text.secondary" }}
+      >
+        Back
+      </Button>
+
+      <Typography variant="h4" fontWeight={800} gutterBottom>
+        Update Post
+      </Typography>
+      <Typography variant="body1" color="text.secondary" sx={{ mb: 4 }}>
+        Refine your article title, category, cover image, or content.
+      </Typography>
+
+      {loading ? (
+        <Skeleton variant="rectangular" height={420} sx={{ borderRadius: 4 }} />
+      ) : (
+        <Grid container spacing={4}>
+          <Grid item xs={12} md={7}>
+            <Paper
+              component="form"
+              onSubmit={handleSubmit}
+              elevation={0}
+              sx={{
+                p: { xs: 2.5, md: 4 },
+                borderRadius: 4,
+                border: `1px solid ${theme.palette.divider}`,
+                display: "flex",
+                flexDirection: "column",
+                gap: 2.5,
+              }}
+            >
+              <TextField
+                label="Article Title"
+                name="title"
+                value={inputs.title}
+                onChange={handleChange}
+                fullWidth
+                required
+              />
+
+              <TextField
+                select
+                label="Category"
+                name="category"
+                value={inputs.category}
+                onChange={handleChange}
+                fullWidth
+              >
+                {BLOG_CATEGORIES.map((cat) => (
+                  <MenuItem key={cat} value={cat}>
+                    {cat}
+                  </MenuItem>
+                ))}
+              </TextField>
+
+              <TextField
+                label="Cover Image URL"
+                name="image"
+                value={inputs.image}
+                onChange={handleChange}
+                fullWidth
+                required
+              />
+
+              <Box>
+                <TextField
+                  label="Content"
+                  name="description"
+                  value={inputs.description}
+                  onChange={handleChange}
+                  fullWidth
+                  multiline
+                  minRows={8}
+                  required
+                />
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block", mt: 0.8, textAlign: "right" }}
+                >
+                  {wordCount} words • {estimateReadTime(inputs.description)}
+                </Typography>
+              </Box>
+
+              <Box sx={{ display: "flex", gap: 2, justifyContent: "flex-end" }}>
+                <Button variant="outlined" onClick={() => navigate(-1)}>
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  color="primary"
+                  size="large"
+                  startIcon={<SaveIcon />}
+                  disabled={saving}
+                >
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
+              </Box>
+            </Paper>
+          </Grid>
+
+          <Grid item xs={12} md={5}>
+            <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5 }}>
+              LIVE CARD PREVIEW
+            </Typography>
+            <Paper
+              elevation={0}
+              sx={{
+                borderRadius: 4,
+                overflow: "hidden",
+                border: `1px solid ${theme.palette.divider}`,
+              }}
+            >
+              <Box sx={{ position: "relative", height: 210, bgcolor: "action.hover" }}>
+                <Box
+                  component="img"
+                  src={inputs.image || FALLBACK_BLOG_IMAGE}
+                  alt="Preview"
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_BLOG_IMAGE;
+                  }}
+                  sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+                <Chip
+                  label={inputs.category || "General"}
+                  size="small"
+                  sx={{
+                    position: "absolute",
+                    top: 12,
+                    left: 12,
+                    bgcolor: "rgba(15, 23, 42, 0.72)",
+                    color: "#fff",
+                  }}
+                />
+              </Box>
+              <Box sx={{ p: 2.5 }}>
+                <Typography variant="h6" gutterBottom>
+                  {inputs.title || "Article Title"}
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{
+                    display: "-webkit-box",
+                    WebkitLineClamp: 4,
+                    WebkitBoxOrient: "vertical",
+                    overflow: "hidden",
+                  }}
+                >
+                  {inputs.description}
+                </Typography>
+              </Box>
+            </Paper>
+          </Grid>
+        </Grid>
+      )}
+    </Container>
   );
 };
 
